@@ -41,9 +41,7 @@ it("finds edited favorites by display name and tag and keeps pins when clearing 
   });
   expect(matchesContactQuery(favorite, "WORK")).toBe(true);
   await updateFavorite("studio.notes", { alias: "", tag: "" });
-  expect((await readContacts()).favorites).toEqual([
-    { username: "studio.notes", pinned: true },
-  ]);
+  expect((await readContacts()).favorites).toEqual([{ username: "studio.notes", pinned: true }]);
 });
 
 describe("recent storage", () => {

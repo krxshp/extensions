@@ -1,12 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { showFailureToast } from "@raycast/utils";
-import {
-  LocalStorage,
-  closeMainWindow,
-  getPreferenceValues,
-  open,
-  showToast,
-} from "./raycast-api";
+import { LocalStorage, closeMainWindow, getPreferenceValues, open, showToast } from "./raycast-api";
 import chat from "../src/open-chat";
 import inbox from "../src/open-instagram-dms";
 import explore from "../src/open-instagram-explore";
@@ -28,18 +22,12 @@ it.each([
   [inbox, "direct/inbox"],
   [explore, "explore"],
   [reels, "reels"],
-] as const)(
-  "opens %s in the default browser without adding a recent",
-  async (command, path) => {
-    await command();
-    expect(open).toHaveBeenCalledWith(
-      `https://www.instagram.com/${path}/`,
-      undefined,
-    );
-    expect(LocalStorage.setItem).not.toHaveBeenCalled();
-    expect(closeMainWindow).toHaveBeenCalledOnce();
-  },
-);
+] as const)("opens %s in the default browser without adding a recent", async (command, path) => {
+  await command();
+  expect(open).toHaveBeenCalledWith(`https://www.instagram.com/${path}/`, undefined);
+  expect(LocalStorage.setItem).not.toHaveBeenCalled();
+  expect(closeMainWindow).toHaveBeenCalledOnce();
+});
 
 it("opens a saved chat in the chosen browser and records only its target", async () => {
   const browser = {
@@ -55,14 +43,8 @@ it("opens a saved chat in the chosen browser and records only its target", async
     }),
   });
   await run("Book Club");
-  expect(open).toHaveBeenCalledWith(
-    "https://www.instagram.com/direct/t/12345678/",
-    browser,
-  );
-  expect(LocalStorage.setItem).toHaveBeenCalledWith(
-    "recent:group:12345678",
-    expect.any(Number),
-  );
+  expect(open).toHaveBeenCalledWith("https://www.instagram.com/direct/t/12345678/", browser);
+  expect(LocalStorage.setItem).toHaveBeenCalledWith("recent:group:12345678", expect.any(Number));
   expect(closeMainWindow).toHaveBeenCalledOnce();
 });
 

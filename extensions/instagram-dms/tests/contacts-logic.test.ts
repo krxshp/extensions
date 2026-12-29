@@ -38,9 +38,7 @@ describe("favorite value encoding", () => {
   });
 
   it("drops empty alias/tag and rejects bad payloads", () => {
-    expect(serializeFavoriteValue({ pinned: false, alias: "   " })).toBe(
-      JSON.stringify({ pinned: false }),
-    );
+    expect(serializeFavoriteValue({ pinned: false, alias: "   " })).toBe(JSON.stringify({ pinned: false }));
     expect(parseFavoriteValue("{not-json")).toBe(undefined);
     expect(parseFavoriteValue({ pinned: true })).toBe(undefined);
     expect(parseFavoriteValue(12)).toBe(undefined);
@@ -84,20 +82,12 @@ describe("sorting and recent trimming", () => {
     ];
 
     const items = Object.fromEntries(
-      recents.map(({ kind, target, openedAt }) => [
-        recentStorageKey(kind, target),
-        openedAt,
-      ]),
+      recents.map(({ kind, target, openedAt }) => [recentStorageKey(kind, target), openedAt]),
     );
     const result = collectRecents(items);
     expect(result.recents).toHaveLength(10);
-    expect(result.staleKeys).toEqual([
-      recentStorageKey("user", "user1"),
-      recentStorageKey("user", "user0"),
-    ]);
-    expect(
-      sortRecents(recents.slice(0, 2)).map((item) => item.openedAt),
-    ).toEqual([1, 0]);
+    expect(result.staleKeys).toEqual([recentStorageKey("user", "user1"), recentStorageKey("user", "user0")]);
+    expect(sortRecents(recents.slice(0, 2)).map((item) => item.openedAt)).toEqual([1, 0]);
   });
 });
 
