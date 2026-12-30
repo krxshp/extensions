@@ -24,6 +24,27 @@ describe("normalizeUsername", () => {
     expect(normalizeUsername("https://ig.me/m/demo.user")).toBe("demo.user");
   });
 
+  it("skips the _u profile prefix only on Instagram URLs", () => {
+    for (const link of [
+      "https://instagram.com/_u/alice/",
+      "https://www.instagram.com/_u/ALICE?igsh=abc",
+      "https://m.instagram.com/_u/Alice/#profile",
+      "instagram.com/_u/alice",
+    ]) {
+      expect(normalizeUsername(link)).toBe("alice");
+      expect(resolveDirectTarget(link)).toEqual({ kind: "user", username: "alice", url: dmUrl("alice") });
+    }
+    expect(normalizeUsername("instagram.com/_u/0012345")).toBe("0012345");
+    expect(normalizeUsername("instagram.com/_user/")).toBe("_user");
+    for (const query of ["_u", "@_u", "https://ig.me/m/_u"]) expect(normalizeUsername(query)).toBe("_u");
+  });
+
+  it("never falls back to _u when the profile is missing or invalid", () => {
+    for (const path of ["_u", "_u/", "_u/?igsh=abc", "_u//alice", "_u/bad..name", "_u/direct/t/12345"]) {
+      expect(resolveDirectTarget(`https://instagram.com/${path}`)).toBeUndefined();
+    }
+  });
+
   it("keeps usernames intact when they resemble hosts or routes", () => {
     for (const name of ["ig.melody", "instagram.company", "m", "p"]) {
       expect(normalizeUsername(name)).toBe(name);

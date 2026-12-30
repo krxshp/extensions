@@ -105,6 +105,17 @@ describe("collectContacts", () => {
     ]);
   });
 
+  it("prunes the same keys when concurrent snapshots arrive in reverse order", () => {
+    const first = "recent:user:alex:00000000-0000-4000-8000-000000000001";
+    const second = "recent:user:alex:00000000-0000-4000-8000-000000000002";
+    const keys = ["recent:alex", "recent:user:alex", first, second];
+    for (const order of [keys, [...keys].reverse()]) {
+      const { recents, staleKeys } = collectRecents(Object.fromEntries(order.map((key) => [key, 42])));
+      expect(recents).toEqual([{ kind: "user", target: "alex", openedAt: 42 }]);
+      expect(staleKeys.sort()).toEqual(keys.slice(0, 3).sort());
+    }
+  });
+
   it("prefers typed keys on ties and keeps numeric usernames distinct from groups", () => {
     const { recents, staleKeys } = collectRecents({
       "recent:12345": 10,
