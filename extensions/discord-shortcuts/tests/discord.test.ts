@@ -112,6 +112,7 @@ describe("target normalizers", () => {
     "invite:AbCd-12",
     "INVITE:AbCd-12",
     "https://discord.gg/AbCd-12",
+    "https://discord.gg/invite/AbCd-12",
     "http://www.discord.gg/AbCd-12/?source=share",
     "discord.gg/AbCd-12",
     "https://discord.com/invite/AbCd-12",
@@ -143,6 +144,9 @@ describe("target normalizers", () => {
     ).toBeUndefined();
     expect(
       normalizeInviteTarget("https://discord.gg@example.org/AbCd-12"),
+    ).toBeUndefined();
+    expect(
+      normalizeInviteTarget("https://discord.gg@example.org/invite/AbCd-12"),
     ).toBeUndefined();
     expect(
       normalizeInviteTarget("https://discord.gg.example.org/AbCd-12"),

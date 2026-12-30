@@ -10,6 +10,8 @@ import {
 const dmId = "123456789012345678";
 const guildId = "234567890123456789";
 const channelId = "345678901234567890";
+const uuidA = "11111111-1111-4111-8111-111111111111";
+const uuidB = "22222222-2222-4222-8222-222222222222";
 
 describe("recents logic", () => {
   it("parses valid keys and rejects malformed keys", () => {
@@ -23,9 +25,43 @@ describe("recents logic", () => {
       kind: "channel",
       target: `${guildId}/${channelId}`,
     });
+    expect(parseRecentStorageKey(`recent:dm:${dmId}:${uuidA}`)).toEqual({
+      kind: "dm",
+      target: dmId,
+    });
+    expect(
+      parseRecentStorageKey(`recent:channel:${guildId}/${channelId}:${uuidB}`),
+    ).toEqual({
+      kind: "channel",
+      target: `${guildId}/${channelId}`,
+    });
+    expect(parseRecentStorageKey(`recent:dm:${dmId}:not-a-uuid`)).toBeUndefined();
+    expect(parseRecentStorageKey(`recent:dm:${dmId}:${uuidA}:extra`)).toBeUndefined();
     expect(parseRecentStorageKey("recent:dm:123")).toBeUndefined();
     expect(parseRecentStorageKey("recent:unknown:123456789012345678")).toBeUndefined();
     expect(parseRecentStorageKey("binding:alpha")).toBeUndefined();
+  });
+
+  it("deduplicates legacy and UUID keys deterministically on equal timestamps", () => {
+    const legacy = `recent:dm:${dmId}`;
+    const first = `recent:dm:${dmId}:${uuidA}`;
+    const second = `recent:dm:${dmId}:${uuidB}`;
+
+    const forward = collectRecents({
+      [legacy]: 500,
+      [first]: 500,
+      [second]: 500,
+    });
+    const reverse = collectRecents({
+      [second]: 500,
+      [first]: 500,
+      [legacy]: 500,
+    });
+
+    expect(forward.recents).toEqual([{ kind: "dm", target: dmId, openedAt: 500 }]);
+    expect(reverse.recents).toEqual(forward.recents);
+    expect(new Set(forward.staleKeys)).toEqual(new Set([legacy, first]));
+    expect(new Set(reverse.staleKeys)).toEqual(new Set([legacy, first]));
   });
 
   it("sorts newest first and ties deterministically", () => {

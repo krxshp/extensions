@@ -62,7 +62,9 @@ it("opens a saved channel nickname in desktop app mode and records its recent", 
     `discord://-/channels/${guildId}/${channelId}`,
   );
   expect(LocalStorage.setItem).toHaveBeenCalledWith(
-    `recent:channel:${guildId}/${channelId}`,
+    expect.stringMatching(
+      new RegExp(`^recent:channel:${guildId}/${channelId}:[0-9a-f-]{36}$`),
+    ),
     expect.any(Number),
   );
   expect(closeMainWindow).toHaveBeenCalledOnce();
@@ -88,7 +90,7 @@ it("opens a saved DM nickname in browser mode with the chosen browser", async ()
     browser,
   );
   expect(LocalStorage.setItem).toHaveBeenCalledWith(
-    `recent:dm:${dmId}`,
+    expect.stringMatching(new RegExp(`^recent:dm:${dmId}:[0-9a-f-]{36}$`)),
     expect.any(Number),
   );
   expect(closeMainWindow).toHaveBeenCalledOnce();
@@ -98,7 +100,7 @@ it("opens an invite link in desktop app and web modes", async () => {
   await run("https://discord.gg/AbCd-12");
   expect(open).toHaveBeenCalledWith("discord://-/invite/AbCd-12");
   expect(LocalStorage.setItem).toHaveBeenCalledWith(
-    "recent:invite:AbCd-12",
+    expect.stringMatching(/^recent:invite:AbCd-12:[0-9a-f-]{36}$/),
     expect.any(Number),
   );
 

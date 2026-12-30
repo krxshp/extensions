@@ -151,6 +151,150 @@ describe("binding storage", () => {
     expect(await readBindings()).toEqual([original]);
   });
 
+  it("rolls back the new key when removing the old nickname fails", async () => {
+    const original = await upsertBinding({
+      nickname: "old",
+      kind: "dm",
+      target: dmId,
+      pinned: true,
+      tag: "Friends",
+    });
+
+    LocalStorage.removeItem.mockRejectedValueOnce(new Error("Remove failed"));
+    await expect(
+      upsertBinding({
+        nickname: "new",
+        previousNickname: "old",
+        kind: "dm",
+        target: dmId,
+      }),
+    ).rejects.toThrow("Remove failed");
+
+    expect(await readBindings()).toEqual([original]);
+    expect(store.has("binding:new")).toBe(false);
+  });
+
+  it("treats rename as succeeded if removing the old key threw after deleting it", async () => {
+    await upsertBinding({
+      nickname: "old",
+      kind: "dm",
+      target: dmId,
+      pinned: true,
+    });
+
+    LocalStorage.removeItem.mockImplementationOnce(async (key: string) => {
+      store.delete(key);
+      throw new Error("Ack lost");
+    });
+
+    const renamed = await upsertBinding({
+      nickname: "new",
+      previousNickname: "old",
+      kind: "dm",
+      target: dmId,
+    });
+
+    expect(renamed.nickname).toBe("new");
+    expect(await readBindings()).toEqual([renamed]);
+  });
+
+  it("reports a warning when rename rollback also fails", async () => {
+    await upsertBinding({
+      nickname: "old",
+      kind: "dm",
+      target: dmId,
+    });
+
+    LocalStorage.removeItem
+      .mockRejectedValueOnce(new Error("Remove failed"))
+      .mockRejectedValueOnce(new Error("Rollback failed"));
+
+    await expect(
+      upsertBinding({
+        nickname: "new",
+        previousNickname: "old",
+        kind: "dm",
+        target: dmId,
+      }),
+    ).rejects.toThrow(
+      "Could not confirm the rename. Check both nicknames before retrying.",
+    );
+
+    expect(store.has("binding:old")).toBe(true);
+    expect(store.has("binding:new")).toBe(true);
+  });
+
+  it("does not roll back over a concurrent edit to the old or new nickname", async () => {
+    await upsertBinding({
+      nickname: "old",
+      kind: "dm",
+      target: dmId,
+    });
+
+    const concurrentOld = JSON.stringify({
+      kind: "server",
+      target: guildId,
+      pinned: false,
+    });
+    LocalStorage.removeItem.mockImplementationOnce(async () => {
+      store.set("binding:old", concurrentOld);
+      throw new Error("Remove failed");
+    });
+
+    await expect(
+      upsertBinding({
+        nickname: "new",
+        previousNickname: "old",
+        kind: "dm",
+        target: dmId,
+      }),
+    ).rejects.toThrow(
+      "Could not confirm the rename. Check both nicknames before retrying.",
+    );
+    expect(store.get("binding:old")).toBe(concurrentOld);
+    expect(store.has("binding:new")).toBe(true);
+
+    store.clear();
+    await upsertBinding({
+      nickname: "old",
+      kind: "dm",
+      target: dmId,
+    });
+    const concurrentNew = JSON.stringify({
+      kind: "user",
+      target: channelId,
+      pinned: true,
+    });
+    LocalStorage.removeItem.mockImplementationOnce(async () => {
+      store.set("binding:new", concurrentNew);
+      throw new Error("Remove failed");
+    });
+
+    await expect(
+      upsertBinding({
+        nickname: "new",
+        previousNickname: "old",
+        kind: "dm",
+        target: dmId,
+      }),
+    ).rejects.toThrow(
+      "Could not confirm the rename. Check both nicknames before retrying.",
+    );
+    expect(store.get("binding:new")).toBe(concurrentNew);
+  });
+
+  it("does not recreate a deleted binding when toggling pin state", async () => {
+    await upsertBinding({
+      nickname: "gone",
+      kind: "dm",
+      target: dmId,
+    });
+    await removeBinding("gone");
+
+    await setBindingPinned("gone", true);
+    expect(await readBindings()).toEqual([]);
+  });
+
   it("prioritizes saved nicknames over bare snowflakes and honors explicit prefixes", async () => {
     await upsertBinding({
       nickname: dmId,
