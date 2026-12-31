@@ -1,5 +1,10 @@
 # Changelog
 
+## [Normalize Profile URLs & Serialize Shortcut Writes] - {PR_MERGE_DATE}
+
+- Normalize Instagram and `ig.me` URL pathnames before extracting usernames and thread IDs.
+- Serialize shortcut pin, edit, and removal writes so concurrent actions cannot recreate a deleted shortcut.
+
 ## [Initial Release] - 2026-12-31
 
 - Launch Instagram DMs by nickname, @username, or profile URL via public deep links.
